@@ -13,30 +13,9 @@ library(epitools)
 library(MASS)
 ```
 
-##Exercise 1:1
+## Exercise 1:1
 
-**In a survey, 500 women och 600 men where asked about their opinion on legal abortion. Of the women, 309 were in favor of legal abortion and of the men the corresponding number was 319. The result of the survey is summarized in the two-way table below.**
-
-```{r, echo = FALSE}
-df <- data.frame(
-  Category = c("Women", "Men", "$\\Sigma$"),
-  `In favor` = c(309, 319, 628),
-  Against = c(191, 281, 472),
-  Total = c(500, 600, 1100),
-  check.names = FALSE
-)
-
-kable(
-  df,
-  col.names = c("", "In favor", "Against", "$\\Sigma$"),
-  align = c("l", "c", "c", "r"),
-  escape = FALSE
-)
-```
-
-**In exercises 1 to 4 below, the calculations should be carried out using basic arithmetic operators in R ($+, -, \cdot, /$) with each step clearly commented. For Exercise 5, the calculations should be repeated using built-in R functions.**
-
-### **1. Calculate the percentage in favor and against legal abortion for men and women separately.**
+### **1. Percentage in favor and against legal abortion by sex.**
 
 ```{r}
 prob_pf <- 309/500
@@ -47,18 +26,20 @@ prob_nm <- 281/600
 
 
 ```{r, echo = FALSE}
-D <- cbind(c(prob_pf, prob_nf), c(prob_pm, prob_nm))
+D <- cbind(c(100*prob_pf, 100*prob_nf), c(100*prob_pm, 100*prob_nm))
 rownames(D) <- c("Pro Abortion", "Against Abortion")
 
            
 kable(D,
       row.names = TRUE,
       col.names = c("Female", "Male"),
-      digits = 4)
+      digits = 4, caption = " Table 1. Abortion Opinion by Sex (%)")
 ```
 
+Women show a higher proportion of pro-abortion opinions ($61.8\%$) than men ($53.2\%$), while opposition to abortion is also more prevalent among men ($46.8\%$) than women ($38.2\%$). Overall, a majority in both groups holds a pro-abortion opinion. However, statistical testing is required to determine whether these differences are statistically significant.
 
-### **2. Do men and women have different opinions on legal abortion? Define a null and an alternative hypothesis and report all steps to calculate Pearsons X2 statistic and the likelihood ratio statistic, $G^2$. What conclusion can be made from this survey?**
+
+### **2. Do men and women have different opinions on legal abortion?**
 
 We define with $p_f$ the probability for a female to be in favor to legalize abortion and $p_m$ the same probability for male. Then the hypothesis test to see if they have different  opinion is the following:
 
@@ -79,7 +60,7 @@ $$
 
 These two tests are equivalent and will lead us to the same conclusions. We now can calculate the $\chi^2$ statistic as follows:
 
-$$ \chi^2 = \sum_{i} \frac{O_i - E_i}{E_i}$$
+$$ \chi^2 = \sum_{i} \frac{(O_i - E_i)^2}{E_i}$$
 
 ```{r}
 #1. Calculate the expected frequencies
@@ -92,9 +73,12 @@ e22 <- 472*600/1100
 o11 <- (309 - e11)^2/e11
 o12 <- (191 - e12)^2/e12 
 o21 <- (319 - e21)^2/e21
-o22 <- (281 - e22)^2 / e22
+o22 <- (281 - e22)^2/e22
 
 (chisquared <- o11 + o12 + o21 + o22)
+
+# Pearson's chi-squared test
+(p_pearson <- pchisq(chisquared, df = 1, lower.tail = FALSE))
 ```
 
 And the likelihood ratio statistic as:
@@ -109,13 +93,17 @@ l21 <- 319*log(319/e21)
 l22 <- 281*log(281/e22)
 
 (G2 <- 2*(l11+l12+l21+l22))
+
+# Likelihood ratio test
+(p_likelihood <- pchisq(G2, df = 1, lower.tail = FALSE))
 ```
 
-We have found that the $\chi^2$ statistics has a value of **`r round(chisquared, 4)`** and the likelihood ratio statistic a value of **`r round(G2, 4)`**. As the Pearson's $\chi^2$ statistic and the likelihood ratio follows a chi-squared distribution with one degree of freedom, for a confidence level of $95\%$, our calculated statistics are higher than the threshold **$\chi^2_{0.95}(1)=$ `r qchisq(0.95,1)`**, so this show it exists a statistical significant difference between females and males.
+We have found that the $\chi^2$ statistics has a value of **`r round(chisquared, 4)`** and the likelihood ratio statistic a value of **`r round(G2, 4)`**. As the Pearson's $\chi^2$ statistic and the likelihood ratio follows a chi-squared distribution with one degree of freedom, for a significance level of $5\%$, our calculated statistics are higher than the threshold **$\chi^2_{0.95}(1)=$ `r qchisq(0.95,1)`**. Therefore, we reject the null hypothesis ($H_0$), which states that the proportion of individuals in favor of abortion is the same among females and males, and conclude that there is a statistically significant difference between the two groups.
+
+This conclusion is further supported by the p-values: **`r round(p_pearson, 5)`** for the Pearson's chi-squared test and **`r round(p_likelihood, 5)`** for the likelihood ratio test, both of which are below $0.05$. Specifically, women are more frequently in favor of abortion than men.
 
 
-### **3. Report all steps to estimate an odds ratio together with a $95\%$ confidence interval. Note that it is possible to formulate several odds ratios for a two-way table, depending on which event the odds refer to and what you conditioning on (an odds ratio is an ratio of two conditional odds). Interpret the estimated odds ratio and the corresponding confidence interval in the context of the survey.**
-
+### **3. Report the odds ratio together with the $95\%$ confidence interval.**
 
 
 ```{r}
@@ -147,10 +135,10 @@ LOR <- log(OR)
 (UB <- exp(LOR + 1.96*SE_lor))
 ```
 
-We have obtained an Odds Ratio of **`r round(OR, 4)`** with a $95\%$ confidence interval of **[`r round(LB, 4)`, `r round(UB, 4)`]**. This indicates that the odds of women being in favor are $42.5\%$ higher than the odds for men. Since the $95\%$ confidence interval does not include 1, this association is statistically significant at the $95\%$ confidence level.
+We have obtained an Odds Ratio of **`r round(OR, 4)`** with a $95\%$ confidence interval of **[`r round(LB, 4)`, `r round(UB, 4)`]**. This indicates that the odds of women being in favor are **$42.5\%$** higher than the odds for men. Looking at the confidence interval, the population odds of women being in favor are estimated to be between $12\%$ and $81\%$ higher than the odds for men. Since the $95\%$ confidence interval does not include 1, this association is statistically significant at the $5\%$ significance level.
 
 
-### **4. Report all steps to estimate a risk ratio (relative risk) together with a 95 % confidence interval. The risk ratio should correspond to the reported odds ratio in Question 3. Interpret the risk ratio and the confidence interval in the same way as in Question 3.**
+### **4. Report the risk ratio (relative risk) together with a 95 % confidence interval.**
 
 ```{r}
 #1. Calculate Risk Ratio
@@ -182,11 +170,9 @@ LRR <- log(RR)
 (LB2 <- exp(LRR - 1.96*SE2))
 ```
 
-Now we see a Risk Ratio of **`r round(RR, 4)`**, and a confidence interval at $95\%$ of **[`r round(LB2, 4)`, `r round(UB2, 4)`]**. This shows that women are 1.16 times as likely to be in favor compared to men, representing a statistically significant $16\%$ higher probability of support among women (Since the $95\%$ confidence interval does not include 1).
+Now we see a Risk Ratio of **`r round(RR, 4)`**, and a confidence interval at $95\%$ of **[`r round(LB2, 4)`, `r round(UB2, 4)`]**. This shows that women are 1.16 times as likely to be in favor compared to men, representing a statistically significant $16\%$ higher probability of support among women. Looking at the confidence interval, the population probability of women being in favour is estimated to be between $4.97%$ and $28.71%$ higher than that of men. Since the $95%$ confidence interval does not include 1, this association is statistically significant at the $5%$ significance level.
 
-\newpage
-
-### **5. Below is shown how availible R-functions can be used to perform the calculations in Question 1 $-$ 4 (other R-functions might work as well). Run the code and check that your previous calculations are correct. Regarding the odds ratio and risk ratio, you might need to change the rev option in R (see below) to get agreement between them.**
+### **5. Re-run the code and check that your previous calculations are correct.**
 
 By considering the results above, we can look one by one if they match the solutions given to us in the assignment. Starting with the very first part of the exercice, we have shown that:
 
@@ -248,6 +234,8 @@ riskratio(tab1,rev="both")$measure
 
 ```
 
+Notice that we've used *rev = "both"* to reverse the ordering of both the rows and columns of the contingency table. This allows us to obtain the odds ratio and risk ratio ensuring that the reference category keeps being women over men and pro abortion over against abortion. Therefore, this option allows us to compare the results directly with those obtained in Exercises $3$ and $4$.
+
 Comparing, the computed values confirm the results stated in the exercise.
 
 
@@ -257,20 +245,16 @@ Comparing, the computed values confirm the results stated in the exercise.
 
 ## Exercise 1:2
 
-**In this exercise you will conduct the same kind of analyses as in Exercise 1:1 for several two-way tables. You can use the same R-functions as in 1:1.5 and no step-by-step calculation is required. Summarize the results in your own words and refer to relevant R-outputs, that you include.**
-
-**At the University of California, Berkeley, in total 2691 men and 1835 women were applied to graduate studies, in year 1975. Among those, 1198 men and 557 women were admitted.**
-
-### **1. Enter these data into R and make an analysis as in Excercise 1:1 ( Pearsons $\chi^2$ and $G^2$, odds ratio and risk ratio with confidence interval). Interpret the result. Be careful to specify which odds and risk ratios you have calculated and how they should be interpreted.**
+### **1. Make an analysis as in Excercise 1:1 and interpret the result for new data.**
 
 ```{r}
 tab2<- as.table(rbind(c(1198, 1493), c(557, 1278)))
 dimnames(tab2) <- list(gender = c("Men", "Women"),admission = c("Admitted","Rejected"))
 addmargins(tab2)
-(addmargins(prop.table(tab2,1),2))
+(addmargins(100*prop.table(tab2,1),2))
 ```
 
-As shown in the proportions table, men are almost equally distributed across the two categories (Admitted and Rejected). However, among women, we observe a tendency towards rejection. However, we need appropriate statistical tests to determine whether this difference is statistically significant.
+As shown in the proportions table, men seems to have greater acceptance proportion than women. However, we need appropriate statistical tests to determine whether this difference is statistically significant.
 
 We can start by applying both the chi-squared test and the likelihood ratio test. We define the hypotheses as follows:
 
@@ -301,15 +285,15 @@ oddsratio(tab2, method = "wald", rev = "both")$measure
 riskratio(tab2, rev = "both")$measure
 ```
 
-The odds of being admitted for men are 84% higher than for women. Looking at the Risk Ratio, the probability of admission for men is 46% higher than for women.
+The odds of being admitted for men are $84\%$ higher than for women. Looking at the Risk Ratio, the probability of admission for men is $47\%$ higher than for women.
 
-Regarding the confidence intervals, $IC_{\widehat{OR}} = [1.6244,2.0867]$ and $IC_{\widehat{RR}} = [1.3523,1.5906]$, neither interval includes 1. Therefore, both measures provide further evidence of a statistically significant difference in admission proportions between the two sex groups.
+Regarding the confidence intervals, $CI_{\widehat{OR}} = [1.6244,2.0867]$ and $CI_{\widehat{RR}} = [1.3523,1.5906]$, neither interval includes 1. Therefore, both measures provide further evidence of a statistically significant difference in admission proportions between the two sex groups.
 
-### **2. Investigate what will happen if you replace all numbers in the table to one tenth of the original values. Compare the output with the one in Question 1. Which values have changed and how? Repeat and replace the numbers to one hundredth of the original and comment on what you observe. (Hint: The R command round('table name'/10,0) may be useful.)**
+### **2. Investigate what will happen if you replace all numbers in the table to one tenth of the original values.**
 
 ```{r}
 (tab_10 <- round(tab2 / 10, 0))
-(addmargins(prop.table(tab_10,1),2))
+(addmargins(100*prop.table(tab_10,1),2))
 ```
 
 ```{r}
@@ -327,7 +311,7 @@ The Odds Ratio and Risk Ratio remain almost the same as before. We can conclude 
 
 ```{r}
 (tab_100 <- round(tab2 / 100, 0))
-(addmargins(prop.table(tab_10,1),2))
+(addmargins(100*prop.table(tab_100,1),2))
 ```
 
 
@@ -342,20 +326,21 @@ oddsratio(tab_100, method = "wald", rev = "both")$measure
 riskratio(tab_100, rev = "both")$measure
 ```
 
-Although the point estimates of both measures remain almost identical to the previous ones, the confidence intervals show a completely different result. They now include \\(1\\), meaning that, at a 95% confidence level, we cannot conclude that men have higher odds or a higher probability of being admitted than women. This is due to the fact that the sample size is not big enough to have reliable inference results.
+The point estimates have changed slightly (the OR decreases from $1.84$ to $1.73$), mainly due to rounding the cell counts when constructing the new table. However, the smaller sample size has a greater impact on statistical inference: the $\chi^2$ and likelihood ratio statistics decrease approximately proportionally to the sample size, while the standard errors increase, resulting in wider confidence intervals. Since both confidence intervals now include $1$, we cannot reject the null hypothesis at the $5\%$ significance level or conclude that there is a statistically significant difference between men and women.
 
-### **3. Based on the result above you should now create a completely new two-way table with cell counts that you chose by yourself, such that the sample odds ratio ($\widehat\theta$) is within the interval (0.99, 1.01) and the corresponding population odds ratio ($\theta$) differ from 1 significantly. Make a comment about the relevance to declare 'statistical significance' in a situation like this. How would you prefer to report the result? Make sure that you understand this excercise and ask for help if needed.**
+### **3. Create a completely new two-way table.**
 
 ```{r}
 tab3<- as.table(rbind(c(502000, 498000), c(500000, 500000)))
 dimnames(tab3) <- list(gender = c("Men", "Women"),admission = c("Admitted","Rejected"))
 addmargins(tab3)
-addmargins(prop.table(tab3,1),2)
+addmargins(100*prop.table(tab3,1),2)
 loglm(~ gender + admission, data = tab3)
 oddsratio(tab3, method = "wald", rev = "both")$measure
 ```
+
 We would report the results as follows:
 
-The estimated odds ratio was $1.008$ ($95\%$ CI: $[1.002, 1.014]$; $p=0.0047$), indicating a statistically significant association. However, such a small difference might be negligible in practical terms.
+The estimated odds ratio was $1.008$ ($95\%$ CI: $[1.002, 1.014]$; $p=0.0047$), indicating a statistically significant association. However, the practical difference is very small: the admission proportions are 50.2% and 50%, representing a difference of only 0.2 percentage points.
 
 The statistical significance arises partly because the sample size is huge ($2$ million observations), which reduces the standard error and allows even very small effects to be detected and also narrows the confidence intervals. Therefore, statistical significance should be interpreted alongside the context of the study.
