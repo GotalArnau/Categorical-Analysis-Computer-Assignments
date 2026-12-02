@@ -1,7 +1,9 @@
 ---
 title: 'Assignment 1'
 subtitle: "Analysis of 2X2 tables"
-author: "Arnau Gómez Català            Gabriele Trisolino"
+author: 
+- Arnau Gómez Català
+- Gabriele Trisolino
 date: "2026-11-24"
 output: pdf_document
 ---
