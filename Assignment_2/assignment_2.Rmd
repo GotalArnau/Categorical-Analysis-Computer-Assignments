@@ -1,12 +1,14 @@
 ---
 title: 'Assignment 2'
 subtitle: "Logistic Regression"
-author: "Arnau Gómez Català            Gabriele Trisolino"
+author: 
+- Arnau Gómez Català
+- Gabriele Trisolino
 date: "2026-11-24"
 output: pdf_document
 ---
 
-##Exercise 2:1
+## Exercise 2:1
 
 **1. Logistic regression model for periodontitis as a function of dental floss**
 
@@ -14,6 +16,12 @@ In this exercise it was asked to model the probability for periodontitis in the 
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+library(knitr)
+library(ggplot2)
+library(patchwork)
+```
+
+```{r}
 x <- c(0, 0, 1, 1)
 y <- c(0, 1, 0, 1)
 n <- c(265, 148, 75, 22)
@@ -25,17 +33,16 @@ exp(model21a$coefficients['x'])
 exp(confint.default(model21a, level = 0.95))
 ```
 
-Due to the study design, the actual number of cases (170) and controls (340) were specifically collected by the researchers according to exposure and disease status. In a logistic regression, the intercept coefficient $\beta_0$ represents the log-odds of being a case when all the predictors are set to zero $\text{logit}\{P(Y = 1 \mid X = 0)\} = \beta_0$. Since in this case the proportions of cases were artificially designed, they do not represent the actual baseline population. Therefore, the intercept coefficient $\beta_0=-0,5825$, although highly statistically significant with a $p-value=1,37\times10^{-8}$, has no actual interpretation as it represents the sample log-odds of being a case, and in order to predict there should be an adjustment for the true disease prevalence. 
+Due to the study design, the actual number of cases (170) and controls (340) were specifically collected by the researchers according to exposure and disease status. In a logistic regression, the intercept coefficient $\beta_0$ represents the log-odds of being a case when all the predictors are set to zero $\text{logit}\{P(Y = 1 \mid X = 0)\} = \beta_0$. Since in this case the proportions of cases were artificially designed, they do not represent the actual baseline population. Therefore, the intercept coefficient **$\beta_0=-0.5825$**, although highly statistically significant with a **$p-value=1.37\times10^{-8}$**, has no actual interpretation as it represents the sample log-odds of being a case, and in order to predict there should be an adjustment for the true disease prevalence. 
 
-Conversely, $\beta_1$ represents the difference in log-odds of periodontitis between those who use frequently dental floss and the individuals who don't. The estimated log-odds ratio is $\widehat{\beta_1}=-0,6439$ with $p-value=0,0145$ resulting statistically significant and $CI_{\widehat{\beta_1}} = [-1,1599,-0,1279]$ that doesn't include the value 0. For a more intuitive interpretation, it is possible to apply the exponential inverse function to obtain the corresponding odds ratio $\exp(\widehat{\beta_1})=0,5252$. The odds of periodontitis for those who floss are 47% lower than for individuals who don't floss. By applying once again the exponential function on the confidence interval boundaries it is possible to get the confidence interval at a $5\%$ significance level for the odds ratio $CI_{\widehat{OR}} = [0,3135,0,8799]$ which coherently doesn't include the value 1, so the association is statistically significant. 
+Conversely, $\beta_1$ represents the difference in log-odds of periodontitis between those who use frequently dental floss and the individuals who don't. The estimated log-odds ratio is **$\widehat{\beta_1}=-0.6439$** with **$p-value=0.0145$** resulting statistically significant and **$CI_{\widehat{\beta_1}} = [-1.1599,-0.1279]$** that doesn't include the value 0. For a more intuitive interpretation, it is possible to apply the exponential inverse function to obtain the corresponding odds ratio **$\exp(\widehat{\beta_1})=0.5252$**. The odds of periodontitis for those who floss are **$47\%$** lower than for individuals who don't floss. By applying once again the exponential function on the confidence interval boundaries it is possible to get the confidence interval at a $5\%$ significance level for the odds ratio **$CI_{\widehat{OR}} = [0.3135,0.8799]$** which coherently doesn't include the value 1, so the association is statistically significant. 
 
 
 **2. Logistic regression model for dental floss as a function of periodontitis**
 
 In the second logistic regression model, we fit the probability of using dental floss ($X=1$) with periodontitis as explanatory variable ($Y=1$ is periodontitis is present and $Y=0$ otherwise). Unlike the first fitted model, both the intercept and the slope can be now be estimated; $\gamma_0$ is not distorted as the number of people using dental floss was not manipulated inside the control group. The intercept coefficient represent then an interpretable estimate of the log-odds of flossing without having periodontitis $\text{logit}\{P(X = 1 \mid Y = 0)\} = \gamma_0$ while the slope coefficient measures the different in log-odds between cases who have periodontitis ($Y=1$) and controls who don't ($Y=0$)
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+```{r}
 model21b <- glm(x ~ y, weights=n, family=binomial(link=logit), data=data21a)
 summary(model21b)
 confint.default(model21b, level = 0.95)
@@ -43,15 +50,17 @@ exp(model21b$coefficients)
 exp(confint.default(model21b, level = 0.95))
 ```
 
-By looking at the estimated coefficients, the log-odds using dental floss among individuals without periodontitis is $\gamma_0=-1,2622$, with a highly statistically significant $p-value<2\times10^{-16}$. On the other hand, the slope coefficient $\gamma_1=-0,6439$ and it results as well significant with a $p-value=0,0145$. Once again, for a better understanding a exponential function was applied to both coefficients with corresponding confidence intervals. 
-Looking at the intercept coefficient $\exp(\gamma_0)=0,2830$, the odds of flossing among the individuals without periodontitis is 0,2830; it is possible to compute the actual probability as $$ \frac{e^{\hat{\gamma}_0}}{1 + e^{\hat{\gamma}_0}} = \frac{0.2830}{1 + 0.2830} \approx 0.2206 $$ 
-Hence, the probability of flossing without having periodontitis is $22,06\%$. The confidence interval for $\exp(\gamma_0)$ is $CI_{\widehat{\exp(\gamma_0)}} = [0,2190,0,3657]$ that result highly significant as it doesn't include the value 1. 
-Given $\exp(\gamma_1)=0,5252$, the odds of using dental floss is approximately 47% lower for people who have periodontitis in respect to controls who do; the confidence interval for $\exp(\gamma_1)$ is $CI_{\widehat{\exp(\gamma_1)}} = [0,3135,0,8799]$ which doesn't contain the value 1 meaning that there is a significant association between periodontitis and flossing.
+By looking at the estimated coefficients, the log-odds of using dental floss among individuals without periodontitis is $\gamma_0=-1.2622$, with a highly statistically significant $p-value<2\times10^{-16}$. On the other hand, the slope coefficient is $\gamma_1=-0.6439$ and it results as well significant with a $p-value=0.0145$. Once again, for a better understanding a exponential function was applied to both coefficients with corresponding confidence intervals. 
+Looking at the intercept coefficient $\exp(\gamma_0)=0.2830$, the odds of flossing among the individuals without periodontitis is 0,2830; it is possible to compute the actual probability as
+
+$$ \frac{e^{\hat{\gamma}_0}}{1 + e^{\hat{\gamma}_0}} = \frac{0.2830}{1 + 0.2830} \approx 0.2206 $$ 
+
+Hence, the probability of flossing without having periodontitis is $22.06\%$. The confidence interval for this odds ($\exp(\gamma_0)$) is $CI_{\widehat{\exp(\gamma_0)}} = [0.2190,0.3657]$ that result highly significant as it doesn't include the value 1. 
+Given $\exp(\gamma_1)=0.5252$, the odds of using dental floss is approximately $47\%$ lower for people who have periodontitis in respect to controls who do; the confidence interval for $\exp(\gamma_1)$ is $CI_{\widehat{\exp(\gamma_1)}} = [0.3135,0.8799]$ which doesn't contain the value 1 meaning that there is a significant association between periodontitis and flossing.
 
 **3. Mathematical comparison**
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+```{r}
 n00 <- 265  # No floss, no periodontitis
 n01 <- 148  # No floss, periodontitis
 n10 <- 75   # Floss, no periodontitis
@@ -68,16 +77,22 @@ all.equal(beta1, gamma1)
 ```
 
 
-For the first model, where periodontitis is the dependent variable, the intercept is given by: $$\hat{\beta}_0=\log\left(\frac{148}{265}\right)=-0.5825$$
+For the first model, where periodontitis is the dependent variable, the intercept is given by: 
 
+$$\hat{\beta}_0=\log\left(\frac{148}{265}\right)=-0.5825$$
 
-While slope coefficient is computed by: $$\hat{\beta}_1=\log\left(\frac{22/75}{148/265}\right)=-0.6439$$
+While slope coefficient is computed by: 
+
+$$\hat{\beta}_1=\log\left(\frac{22/75}{148/265}\right)=-0.6439$$
 
 
 For the second model, where dental floss use is the dependent variable, the intercept is estimated as: 
+
 $$\hat{\gamma}_0=\log\left(\frac{75}{265}\right)=-1.2622$$
 
-And the slope coefficient is: $$\hat{\gamma}_1=\log\left(\frac{22/148}{75/265}\right)=-0.6439$$
+And the slope coefficient is: 
+
+$$\hat{\gamma}_1=\log\left(\frac{22/148}{75/265}\right)=-0.6439$$
 
 By simplifying the expressions for the two slope coefficients, we obtain:
 
@@ -86,3 +101,308 @@ $$
 $$
 
 This demonstrates that, although the two logistic regression models have different dependent variables, their slope coefficients are equal. Both coefficients represent the same log-odds ratio between dental floss use and periodontitis.
+
+\newpage
+
+## Exercise 2:2
+
+### **1. Plot the risk against log(dose) and the logodds for tumor against log(dose)**
+
+We first explore the relationship between the logarithm of the benzoapyrene (BaP) dose and the probability of developing a lung tumor. For each dose level, the observed tumor risk is estimated as the proportion of mice that developed a tumor among all mice exposed to that dose.
+
+Let $X_i$ denote the number of mice that developed a lung tumor at dose level $i$, and let $n_i$ denote the total number of mice exposed to that dose. The observed tumor risk is estimated by:
+
+$$
+\widehat{p}_i = \frac{X_i}{n_i}.
+$$
+
+The corresponding empirical log-odds are calculated as
+
+$$
+\widehat{\operatorname{logit}}(p_i) = \log\left(\frac{\widehat{p}_i}{1-\widehat{p}_i}\right) = \log\left(\frac{X_i}{n_i-X_i}\right)
+$$
+
+
+```{r}
+logdose <- c(-7.60,-6.22,-4.60,-3.00,-1.39,0.92)
+
+xi <- c(1,2,4,9,12,32)
+ni <- c(18,19,28,32,28,40)
+
+data22 <- data.frame(logdose,xi,ni)
+
+risk <- xi / ni
+log_odds <- log(xi / (ni - xi))
+
+D <- rbind(logdose, risk, log_odds)
+rownames(D) <- c("Log(dose)","Risk", "Log-Odds")
+
+           
+kable(D,
+      row.names = TRUE,
+      digits = 4, caption = " Table 1. Estimation of Tumor Risk and Log-Odds for each Log(dose) Level.")
+
+```
+
+We can now represent the estimated tumor risk and the empirical log-odds as functions of the logarithm of the dose.
+
+```{r, fig.width=10, fig.height=4.5}
+df_plot <- data.frame(
+  dose = logdose,
+  risk = risk,
+  log_odds = log_odds,
+  label1 = paste0(xi, "/", ni),
+  label2 = paste0(round(log_odds, 3))
+)
+
+# 1. Estimated tumor risk
+p1 <- ggplot(df_plot, aes(x = dose, y = risk)) +
+  geom_line(color = "firebrick", linewidth = 0.9) +
+  geom_point(color = "firebrick", size = 2.8) +
+  geom_text(aes(label = label1), vjust = -0.9, size = 3.2, color = "gray25") +
+  scale_x_continuous(
+    breaks = df_plot$dose,
+    labels = sprintf("%.2f", df_plot$dose),
+    minor_breaks = NULL
+  ) +
+  scale_y_continuous(limits = c(0, 1.05), breaks = seq(0, 1, by = 0.2)) +
+  labs(
+    title = "Tumor Risk vs. Log-dose",
+    x = "Logarithm of dose",
+    y = "Estimated tumor risk (Probability)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
+
+# 2. Empirical log-odds
+p2 <- ggplot(df_plot, aes(x = dose, y = log_odds)) +
+  geom_line(color = "navy", linewidth = 0.9) +
+  geom_point(color = "navy", size = 2.8) +
+  geom_text(aes(label = label2), vjust = -0.9, size = 3.2, color = "gray25") +
+  scale_x_continuous(
+    breaks = df_plot$dose,
+    labels = sprintf("%.2f", df_plot$dose),
+    minor_breaks = NULL
+  ) +
+  scale_y_continuous(limits = c(-3, 1.5), breaks = seq(-3, 1.5, by = 0.5)) +
+  labs(
+    title = "Log-odds vs. Log-dose",
+    x = "Logarithm of dose",
+    y = "Empirical log-odds"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
+
+p1 + p2
+```
+
+The first plot shows a clear positive association between the logarithm of the *BaP* dose and the estimated probability of developing a lung tumor. As the dose increases, the observed tumor risk also increases, ranging from approximately $5.6\%$ at the lowest dose to $80\%$ at the highest dose.
+
+The second plot represents the empirical log-odds against the logarithm of the dose. Unlike the tumor risk, which appears to follow an increasing curved pattern, the log-odds exhibit a more approximately linear relationship with log-dose.
+
+A logistic regression model assumes that the log-odds of the outcome are linearly related to the explanatory variable. Therefore, the main assumption to assess graphically is whether the empirical log-odds exhibit an approximately linear relationship with log-dose. 
+
+From the plots, there is evidence supporting the use of logistic regression. The estimated tumor risk increases with dose, following a pattern compatible with the *S-shaped* relationship characteristic of the logistic function. Furthermore, the empirical log-odds appear to increase approximately linearly with log-dose.
+
+Consequently, a logistic regression model seems appropriate for these data. However, the graphical evidence should be interpreted with some caution.
+
+### **2. Fit a logistic regression model**
+
+The objective is to fit a logistic regression model using the six dose groups and interpret the estimated regression coefficients, paying particular attention to the slope, which describes how the risk of developing a lung tumor changes with the logarithm of the *BaP* dose.
+
+In this case, the model would have the following form:
+
+$$
+\log\left(\frac{p_i}{1-p_i}\right)
+= \beta_0 + \beta_1 x_i,
+$$
+
+where $p_i$ represents the probability of developing a lung tumor at dose level $i$, and $x_i$ is the logarithm of the *BaP* dose.
+
+```{r}
+# Fit the logistic regression model
+model22 <- glm(cbind(xi, ni-xi) ~ logdose,
+             family = binomial(link = "logit"))
+
+summary(model)
+confint.default(model22, level = 0.95)
+
+exp(model22$coefficients)
+exp(confint.default(model22, level = 0.95))
+```
+
+From the fitted logistic regression model, the estimated intercept is $\widehat{\beta}_0 = 0.6870$, which represents the estimated log-odds of developing a lung tumor when the logarithm of the *BaP* dose is equal to zero (corresponding to a dose of $1$ unit on the original scale). We can transform this log-odds of the intercept onto the odds scale using the exponential:
+
+$$\exp(\widehat{\beta}_0) = \exp(0.6870) \approx 1.9877.$$
+
+This indicates that at $\log(\text{dose}) = 0$, the estimated odds of developing a lung tumor are approximately $1.99$ (or nearly $2$ to $1$), meaning that mice exposed to this dose level are roughly twice as likely to develop a tumor as they are to remain tumor-free. The confidence interval for $exp(\beta_0)$ is $CI_{\widehat{exp(\beta_0)}}=[1.1999, 3.2931]$ resulting highly significant for a significance level of $5\%$ as it  doesn’t include the value $1$. Equivalently, converting this value to the probability scale via the inverse logit function gives,
+
+$$\widehat{p}(0) = \frac{e^{0.6870}}{1 + e^{0.6870}} \approx 0.6653$$
+
+the model indicates an estimated baseline tumor risk of approximately $66.5\%$ at a log-dose of $0$. The same way we can obtain the confidence interval for this probability, 
+$$CI_{\hat p(0)}= [\frac{e^{0.1822}}{1+e^{0.1822}},\frac{e^{1.1918}}{1+e^{1.1918}}] = [0.5454,0.7671].$$
+
+Therefore, the corresponding $95\%$ confidence interval for the tumor risk at log-dose zero is approximately $[54.5\%, 76.7\%]$.
+
+Regarding the dose-response relationship, the estimated slope is $\widehat{\beta}_1 = 0.5204$, capturing the expected change in the log-odds of developing a lung tumor for each one-unit increase in $\log(\text{dose})$. Because this estimate is positive, higher exposure levels of *BaP* are clearly associated with an increased likelihood of tumor development. To obtain a more intuitive interpretation on the odds scale, exponentiating the slope yields:
+
+$$\exp(\widehat{\beta}_1) = \exp(0.5204) \approx 1.6826.$$
+
+This odds ratio shows that every one-unit increase in $\log(\text{dose})$ multiplies the estimated odds of developing a lung tumor by approximately $1.68$, representing an increase of roughly $68.3\%$ in the odds. (Since the predictor is expressed on the natural logarithmic scale, a one-unit increase in $\log(\text{dose})$ corresponds to multiplying the actual *BaP* dose on the original scale by a factor of $e \approx 2.718$). For this odds, the confidence interval for $exp(\beta_1)$ is $CI_{\widehat{exp(\beta_1)}}=[1.4244,1.9878]$ which doesn’t contain the value $1$ again, meaning that there is a significant association between developing a tumor adn the dose of *BaP*.
+
+### **3. Covariance Matrix and Confidence Intervals**
+
+The covariance matrix of the estimated coefficients contains the variances of the individual parameters on its diagonal and their covariance outside the diagonal. So we can imagine the covariance matrix  for a two-parameter logistic regresiion model as:
+
+$$
+\operatorname{Cov}(\widehat{\boldsymbol{\beta}})
+=
+\begin{pmatrix}
+\operatorname{Var}(\widehat{\beta}_0) &
+\operatorname{Cov}(\widehat{\beta}_0,\widehat{\beta}_1)\\
+\operatorname{Cov}(\widehat{\beta}_0,\widehat{\beta}_1) &
+\operatorname{Var}(\widehat{\beta}_1)
+\end{pmatrix}.
+$$
+
+```{r}
+(cov_m <- vcov(model22))
+```
+
+Since the covariance is positive, the two parameter estimates tend to vary in the same direction. However, covariance alone does not provide a standardized measure of the strength of their relationship. For this reason, we calculate their correlation following the formula:
+
+$$
+Cor(\widehat{\beta}_0,\widehat{\beta}_1) = \frac{\operatorname{Cov}(\widehat{\beta}_0,\widehat{\beta}_1)} {SE(\widehat{\beta}_0) \cdot SE(\widehat{\beta}_1)}
+$$
+
+```{r}
+(cor <- cov_m[1,2] / (sqrt(cov_m[1,1]) * sqrt(cov_m[2,2])))
+```
+This indicates a moderate strong positive correlation between the two parameter estimates. In other words, when the estimated intercept is higher, the estimated slope also tends to be higher.
+
+To obtain confidence intervals for the regression coefficients, we use, as seen in the previous part, $CI = \hat\beta_j \pm 1.96 \cdot SE(\hat\beta_j)$ obtaining:
+
+```{r}
+confint.default(model22)
+```
+
+The $95\%$ confidence interval for the intercept is $[0.1822, 1.1918]$. This means that we are $95\%$ confident that the true log-odds of developing a tumour when the logarithm of the dose is zero lies within this interval.
+
+In the other hand, th $95\%$ confidence interval for the slope is $[0.3537, 0.6870]$. This means that we are $95\%$ confident that a one-unit increase in log-dose increases the log-odds of developing a tumor by an amount between $0.3537$ and $0.6870$. Since the interval does not contain zero, there is evidence of a positive association between the logarithm of the dose and the probability of developing a tumor.
+
+Now we can find the $95\%$ confidence interval for the dose in the original scale of 0.25, i.e, $log(dose) = -1.39 = x_0$. The estimated linear predictor at this dose is:
+
+$$ \widehat{\eta}_0 = \widehat{\beta}_0 + \widehat{\beta}_1 x_0 = 0.6870 + 0.5204 \;\cdot\;(-1.39) \approx -0.0364  $$
+
+Now we transform this value using the inverse logit function to obtain the estimated tumour risk:
+
+$$\hat p(\hat\eta_0) = \frac{e^{-0.0364}}{1+e^{-0.0364}} \approx 0.4909$$
+
+```{r}
+x_0 <- -1.39
+(eta <- 0.6870 + 0.5204*(x_0))
+(risk_eta <- exp(eta) / (1 + exp(eta)))
+```
+Thus, the estimated probability of developing a tumour at dose 0.25 is approximately $49.1\%$.
+
+For computing the confidence interval we must first calculate the variance of the estimated linear predictor at $x_0$ using:
+
+$$Var(\hat\eta_0)=Var(\hat\beta_0)+x_0^2\cdot Var(\hat\beta_1) + 2x_0\cdot Cov(\hat\beta_0,\hat\beta_1)$$
+
+```{r}
+(var_eta <- cov_m[1,1] + x_0^2*cov_m[2,2] + x_0*2*cov_m[1,2])
+(se_eta <- sqrt(var_eta))
+```
+
+And using the classic fomrula for confidence intervals , $\hat\eta_0\pm 1.96 \cdot SE(\hat\eta_0)$, we obtain a confidence interval of:
+
+```{r}
+(CI_eta <- c(eta-1.96*se_eta, eta+1.96*se_eta))
+```
+
+Finally, we transform both confidence limits using the inverse logit function:
+
+$$ CI_{p(\eta_0)} = [ \frac{e^{-0.4302}}{1+e^{-0.4302}}, \frac{e^{0.3576}}{1+e^{0.3576}}] = [0.3941,0.5884]$$
+
+```{r}
+
+(CI_risk <- exp(CI_eta) / (1 + exp(CI_eta)))
+```
+
+To sum up, the estimated tumor risk at dose $0.25$ is $49.1\%$, with a $95\%$ confidence interval ranging from approximately $39.4\%$ to $58.8\%$.
+
+### **4. Perform a Wald-test of $H_0 : \beta_1 = 0$**
+
+The objective is to test whether there is a statistically significant association between the logarithm of the *BaP* dose and the probability of developing a lung tumor.
+
+In particular, we want to determine whether the slope parameter is significantly different from zero:
+
+$$\begin{cases} H_0:\beta_1=0\\ H_1:\beta_1\neq 0 \end{cases}$$
+
+Here, under the null hypothesis, the slope is zero, meaning that the logarithm of the *BaP* dose has no linear association with the log-odds of developing a lung tumor.
+
+For a single parameter, the Wald test statistic for this test is:
+
+$$ Z_W=\frac{\widehat{\beta}_1-0} {SE(\widehat{\beta}_1)}$$
+Under the null hypothesis, the statistic approximately follows a standard normal distribution $ Z_W\overset{H_0}{\approx}N(0,1)$. We can use previous results to calculate the statistic.
+
+```{r}
+(z_w <- (0.5204-0) / sqrt(cov_m[2,2]))
+(pval_w <- 2*pnorm(-abs(z_w)))
+```
+
+Since this is a two-sided test, the p-value is calculated as:
+
+$$ p\text{-value} = 2\cdot P(Z_{\text{standard}}> |6.1202|) = 9.32\times10^{-10}$$
+
+We compare the p-value with the significance level, $9.35\times10^{-10}<0.05$. Therefore, we reject the null hypothesis $H_0:\beta_1=0$.
+
+There is very strong statistical evidence that the slope parameter is different from zero. Since the estimated slope is positive $\widehat{\beta}_1=0.5204$, we conclude that there is a statistically significant positive association between the logarithm of the *BaP* dose and the log-odds of developing a lung tumor. In other words, higher *BaP* doses are associated with higher odds of developing a lung tumor.
+
+### **5. **
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
