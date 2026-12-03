@@ -359,7 +359,70 @@ We compare the p-value with the significance level, $9.35\times10^{-10}<0.05$. T
 
 There is very strong statistical evidence that the slope parameter is different from zero. Since the estimated slope is positive $\widehat{\beta}_1=0.5204$, we conclude that there is a statistically significant positive association between the logarithm of the *BaP* dose and the log-odds of developing a lung tumor. In other words, higher *BaP* doses are associated with higher odds of developing a lung tumor.
 
-### **5. **
+### **5. Variance of the parameter estimates.**
+
+The objective is to investigate how increasing the sample size affects the variance of the estimated logistic regression coefficients. We will multiply all the counts in the original dataset by 10, 100 and 1000, fit the same logistic regression model to each modified dataset, and compare the resulting estimates and variances.
+
+We start with the original dataset and create three additional datasets by multiplying all the counts by 10, 100 and 1000.
+
+We then fit the same logistic regression model to each dataset.
+
+
+```{r}
+multipliers <- c(1, 10, 100, 1000)
+
+models <- lapply(multipliers, function(k) {
+  glm(cbind(xi * k, (ni-xi) * k) ~ logdose,
+      family = binomial(link = "logit"))
+})
+
+estimates <- do.call(rbind, lapply(models, coef))
+covariances <- lapply(models, vcov)
+variances <- do.call(rbind, lapply(covariances, diag))
+```
+
+```{r, echo = FALSE}
+# Create summary table
+results <- data.frame(
+  Multiplier = multipliers,
+  Sample_size = 165 * multipliers,
+  Beta0 = estimates[, 1],
+  Beta1 = estimates[, 2],
+  Var_Beta0 = variances[, 1],
+  Var_Beta1 = variances[, 2]
+)
+
+colnames(results) <- c("Multiplier", "Sample Size", "$\\beta_0$", "$\\beta_1$", "Var($\\beta_0$)", "Var($\\beta_1$)")
+
+kable(results)
+```
+
+The estimated intercept and slope remain approximately equal to their original values, regardless of the multiplication factor:
+
+$$ \widehat{\beta}_0=0.6870, \qquad \widehat{\beta}_1=0.5204.$$
+
+This happens because multiplying all the counts by the same constant does not change the observed tumor proportions at any dose level. Consequently, the estimated relationship between log-dose and the tumor risk remains the same.
+
+On the other hand, when looking at the variances, we observe that multiplying the sample size by 10 results in the variances being divided by approximately 10. The same pattern occurs when the sample size is multiplied by 100 or 1000.
+
+That is because, in general, the variance of a maximum likelihood estimator decreases as the sample size increases. Under standard regularity conditions, its asymptotic behavior is:
+
+$$ \operatorname{Var}(\widehat{\beta}_j) \propto \frac{1}{n}$$
+
+where \(n\) denotes the sample size.
+
+This means that if we multiply the sample size by a factor $k$, we would expect the variance to decrease approximately by the same factor:
+
+$$ \operatorname{Var}(\widehat{\beta}_j^{(k)}) \approx \frac{1}{k}\operatorname{Var}(\widehat{\beta}_j)$$
+
+And that is exactly what we observe in our little experiment:
+
+$$ \begin{aligned}
+Var(\widehat{\beta}_1) = 0.007229 \\ Var(\widehat{\beta}_1^{(10)}) = 0.000723 \\ Var(\widehat{\beta}_1^{(100)}) = 0.0000723 \\ Var(\widehat{\beta}_1^{(1000)}) = 0.00000723
+\end{aligned}$$
+
+Therefore, the results confirm that the variance of the parameter estimates is inversely proportional to the sample size in this particular setting. Furthermore, since the standard error is the square root of the variance, it decreases proportionally to $1/\sqrt{n}$.
+
 
 
 
