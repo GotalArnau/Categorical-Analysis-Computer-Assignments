@@ -1,0 +1,62 @@
+---
+title: 'Assignment 3'
+subtitle: "Log-linear models"
+author: 
+- Arnau Gómez Català
+- Gabriele Trisolino
+date: "2026-12-07"
+output: pdf_document
+---
+
+## Exercise 3:1
+
+```{r}
+data_ca3 <- read.csv("data_ca3.csv")
+data_ca3[c("x","y","z","v")] <- lapply(data_ca3
+                    [c("x","y","z","v")], factor)
+
+mk_row <- function(m, label) {
+  data.frame(Model = label,
+             Deviance = round(deviance(m), 3),
+             df = df.residual(m),
+             p = round(pchisq(deviance(m), df.residual(m), lower.tail = FALSE), 4),
+             AIC = round(AIC(m), 2))
+}
+
+mod_sat <- glm(n ~ x*y*z*v, family = poisson, data = data_ca3)
+#summary(mod_sat)
+mod_to <- glm(n ~ (x+y+z+v)^3, family = poisson, data = data_ca3)
+#summary(mod_to)
+mod_so <- glm(n ~ (x+y+z+v)^2, family = poisson, data = data_ca3)
+summary(mod_so)
+mod_fo <- glm(n ~ x+y+z+v, family = poisson, data = data_ca3)
+#summary(mod_fo)
+
+tab <- mk_row(mod_sat, 'XYZV'); tab
+tab <- rbind(tab, mk_row(mod_to, 'XYZ, XYV, XZV, YVZ')); 
+label_model <- function(m) {
+  tl <- attr(terms(m), "term.labels")
+  inter <- tl[grepl(":", tl)]
+  if (length(inter) == 0) "X, Y, Z, V" else paste(toupper(gsub(":", "", inter)), collapse = ", ")
+}
+
+drop_order <- function(m, k, tab) {
+  repeat {
+    d <- drop1(m, test = "LRT")
+    d <- d[rownames(d) != "<none>", , drop = FALSE]
+    d <- d[nchar(gsub("[^:]", "", rownames(d))) == k - 1, , drop = FALSE]  # solo termini di ordine k
+    if (nrow(d) == 0) break
+    print(d)                                          # per vedere i candidati a ogni passo
+    worst <- rownames(d)[which.max(d[["Pr(>Chi)"]])]  # termine meno significativo
+    cat("Tolgo:", worst, "\n\n")
+    m <- update(m, as.formula(paste(". ~ . -", worst)))
+    tab <- rbind(tab, mk_row(m, label_model(m)))
+  }
+  list(model = m, tab = tab)
+}
+
+r3 <- drop_order(mod_to, k = 3, tab)        
+r2 <- drop_order(r3$model, k = 2, r3$tab)  
+r2$tab
+
+```
