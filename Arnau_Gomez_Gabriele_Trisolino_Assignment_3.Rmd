@@ -10,53 +10,123 @@ output: pdf_document
 
 ## Exercise 3:1
 
+**1. Fitting different Poisson regression models**
+
+In this task, the association between four categorical variables is studied by fitting log-linear models: Mother's age ($X$), Smoking habits ($Y$), Gestational age ($Z$) and Child survival ($V$). The models are fitted as Poisson regressions for the cell counts of the four-way table. We start from the saturated model, which contains all interactions up to the four-factor interaction, and remove interaction terms one at a time, removing higher-order terms before lower-order ones. As we are studying the association between variables, the main effects were not removed. At each step, we systematically remove the term whose deletion increases the deviance the least, i.e. the term with the highest p-value in the likelihood-ratio test (which also gives the lowest AIC). Table 1 reports, for each model, the deviance, the degrees of freedom, the p-value and the AIC. The deviance is the likelihood-ratio statistic against the saturated model. Consequently, its the p-value indicates whether the model is significantly worse than the saturated one. AIC (Akaike's Information Criterion) is defined as $AIC=-2\log(L)+2k$, where $L$
+represents the maximised likelihood of the model and $k$ the number of
+parameters. Therefore, the first term measures how well the model fits
+the data (it decreases as the fit improves), whereas the second term is a complexity penalty based on the
+number of parameters included.
+
+
 ```{r}
-data_ca3 <- read.csv("data_ca3.csv")
-data_ca3[c("x","y","z","v")] <- lapply(data_ca3
-                    [c("x","y","z","v")], factor)
 
-mk_row <- function(m, label) {
-  data.frame(Model = label,
-             Deviance = round(deviance(m), 3),
-             df = df.residual(m),
-             p = round(pchisq(deviance(m), df.residual(m), lower.tail = FALSE), 4),
-             AIC = round(AIC(m), 2))
-}
+#saturated model
+msat <- glm(n ~ x*y*z*v, family = poisson(link = log), data = data_ca3)
+summary(msat)
+c(Dev = deviance(msat), df = df.residual(msat), p = NA, AIC = AIC(msat))
+#take off fourth order interaction
+mod_3o <- update(msat, . ~ . - x:y:z:v)
+c(Dev = deviance(mod_3o), df = df.residual(mod_3o),
+  p = pchisq(deviance(mod_3o), df.residual(mod_3o), lower.tail = FALSE), AIC = AIC(mod_3o))
+drop1(m3, test = "LRT") #x:y:z, x:y:v, x:z:v, y:z:v, drop interaction that gives the lowest AIC
+m3a <- update(m3, . ~ . - x:y:z) #drop x:y:z
+c(Dev = deviance(m3a), df = df.residual(m3a),
+  p = pchisq(deviance(m3a), df.residual(m3a), lower.tail = FALSE), AIC = AIC(m3a))
 
-mod_sat <- glm(n ~ x*y*z*v, family = poisson, data = data_ca3)
-#summary(mod_sat)
-mod_to <- glm(n ~ (x+y+z+v)^3, family = poisson, data = data_ca3)
-#summary(mod_to)
-mod_so <- glm(n ~ (x+y+z+v)^2, family = poisson, data = data_ca3)
-summary(mod_so)
-mod_fo <- glm(n ~ x+y+z+v, family = poisson, data = data_ca3)
-#summary(mod_fo)
+drop1(m3a, test = "LRT")#x:y:v, x:z:v, y:z:v
+m3b <- update(m3a, . ~ . - y:z:v) #drop y:z:v
+c(Dev = deviance(m3b), df = df.residual(m3b),
+  p = pchisq(deviance(m3b), df.residual(m3b), lower.tail = FALSE), AIC = AIC(m3b))
 
-tab <- mk_row(mod_sat, 'XYZV'); tab
-tab <- rbind(tab, mk_row(mod_to, 'XYZ, XYV, XZV, YVZ')); 
-label_model <- function(m) {
-  tl <- attr(terms(m), "term.labels")
-  inter <- tl[grepl(":", tl)]
-  if (length(inter) == 0) "X, Y, Z, V" else paste(toupper(gsub(":", "", inter)), collapse = ", ")
-}
+drop1(m3b, test = "LRT") #x:y:v, x:z:v
+m3c <- update(m3b, . ~ . - x:z:v) #drop x:z:v
+c(Dev = deviance(m3c), df = df.residual(m3c),
+  p = pchisq(deviance(m3c), df.residual(m3c), lower.tail = FALSE), AIC = AIC(m3c))
 
-drop_order <- function(m, k, tab) {
-  repeat {
-    d <- drop1(m, test = "LRT")
-    d <- d[rownames(d) != "<none>", , drop = FALSE]
-    d <- d[nchar(gsub("[^:]", "", rownames(d))) == k - 1, , drop = FALSE]  # solo termini di ordine k
-    if (nrow(d) == 0) break
-    print(d)                                          # per vedere i candidati a ogni passo
-    worst <- rownames(d)[which.max(d[["Pr(>Chi)"]])]  # termine meno significativo
-    cat("Tolgo:", worst, "\n\n")
-    m <- update(m, as.formula(paste(". ~ . -", worst)))
-    tab <- rbind(tab, mk_row(m, label_model(m)))
-  }
-  list(model = m, tab = tab)
-}
+drop1(m3c, test = "LRT") #x:y:v
+mod_2o <- update(m3c, . ~ . - x:y:v) #model with two order interaction 
+c(Dev = deviance(mod_2o), df = df.residual(mod_2o),
+  p = pchisq(deviance(mod_2o), df.residual(mod_2o), lower.tail = FALSE), AIC = AIC(mod_2o))
 
-r3 <- drop_order(mod_to, k = 3, tab)        
-r2 <- drop_order(r3$model, k = 2, r3$tab)  
-r2$tab
+drop1(mod_2o, test = "LRT")
+m2a <- update(mod_2o, . ~ . - y:z) #drop y:z
+c(Dev = deviance(m2a), df = df.residual(m2a),
+  p = pchisq(deviance(m2a), df.residual(m2a), lower.tail = FALSE), AIC = AIC(m2a))
 
+drop1(m2a, test = "LRT")
+m2b <- update(m2a, . ~ . - x:z) # drop x:z
+c(Dev = deviance(m2b), df = df.residual(m2b),
+  p = pchisq(deviance(m2b), df.residual(m2b), lower.tail = FALSE), AIC = AIC(m2b))
+
+drop1(m2b, test = "LRT")
+m2c <- update(m2b, . ~ . - y:v) # drop y:v
+c(Dev = deviance(m2c), df = df.residual(m2c),
+  p = pchisq(deviance(m2c), df.residual(m2c), lower.tail = FALSE), AIC = AIC(m2c))
+
+drop1(m2c, test = "LRT")
+m2d <- update(m2c, . ~ . - x:v) #drop x:v
+c(Dev = deviance(m2d), df = df.residual(m2d),
+  p = pchisq(deviance(m2d), df.residual(m2d), lower.tail = FALSE), AIC = AIC(m2d))
+
+drop1(m2d, test = "LRT")
+m2e <- update(m2d, . ~ . - x:y) #drop x:y
+c(Dev = deviance(m2e), df = df.residual(m2e),
+  p = pchisq(deviance(m2e), df.residual(m2e), lower.tail = FALSE), AIC = AIC(m2e))
+
+drop1(m2e, test = "LRT")
+mod_bas <- update(m2e, . ~ . - z:v) #drop z:v
+c(Dev = deviance(mod_bas), df = df.residual(mod_bas),
+  p = pchisq(deviance(mod_bas), df.residual(mod_bas), lower.tail = FALSE), AIC = AIC(mod_bas))
+
+models <- list(msat, mod_3o, m3a, m3b, m3c, mod_2o, m2a, m2b, m2c, m2d, m2e, mod_bas)
+
+tab <- data.frame(
+  Model = c("XYZV",
+            "XYZ, XYV, XZV, YZV",
+            "XYV, XZV, YZV",
+            "XYV, XZV",
+            "XYV",
+            "XY, XZ, XV, YZ, YV, ZV",
+            "XY, XZ, XV, YV, ZV",
+            "XY, XV, YV, ZV",
+            "XY, XV, ZV",
+            "XY, ZV",
+            "ZV",
+            "X, Y, Z, V"),
+  Deviance = sapply(models, deviance),
+  df       = sapply(models, df.residual),
+  AIC      = sapply(models, AIC)
+)
+
+tab$p <- pchisq(tab$Deviance, tab$df, lower.tail = FALSE)
+tab$p[tab$df == 0] <- NA                      
+
+# p-value molto piccoli come "<0.001"
+tab$p <- format.pval(tab$p, digits = 3, eps = 0.001)
+tab$p[tab$df == 0] <- "-"
+tab <- tab[, c("Model", "Deviance", "df", "p", "AIC")]
+tab
+```
+
+```{r}
+knitr::kable(tab, digits = c(NA, 3, 0, NA, 2), row.names = FALSE)
+```
+
+The saturated model fits the data perfectly, resulting in a residual deviance approximately equal to zero. However, it contains a large number of parameters, which may lead to overfitting, and its zero residual degrees of freedom do not allow its goodness of fit to be assessed through statistical testing.
+By progressively removing the four-way interaction and the three-way interactions, the deviance increases only slightly, with no statistically significant reduction in model fit. This suggests that none of the three-way interactions are necessary to adequately describe the associations among the variables.
+The model selection procedure then focuses on the second-order interactions. As the model is progressively simplified, the AIC decreases, reaching its minimum value of 113.7953 for the model including XY, XZ, XV, YV and ZV. Further simplification by removing XZ and YV does not significantly worsen the fit, and the AIC remains close to its minimum. 
+However, when the XV interaction is removed, the increase in deviance becomes statistically significant, accompanied by an increase in AIC. 
+Finally, removing further interactions leads to a considerable deterioration in model fit. In particular, both the model containing only ZV and the main-effects model show a highly significant increase in deviance (p < 0.001), indicating that second-order interactions are important to adequately capture the relationships among the variables.
+
+**2. Comparing models**
+
+
+
+```{r}
+anova(m2b, m2a, test = "LRT")   # (XY,XV,YV,ZV) contro (XY,XZ,XV,YV,ZV)
+anova(m2d, m2c, test = "LRT")   # (XY,XV,ZV) contro (XY,XV,YV,ZV)  -> test su YV
+
+# We prefer m2a because of the BIC:
+BIC(m2b, m2a)
 ```
