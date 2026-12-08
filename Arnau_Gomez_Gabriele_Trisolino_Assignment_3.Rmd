@@ -10,7 +10,7 @@ output: pdf_document
 
 ## Exercise 3:1
 
-**1. Fitting different Poisson regression models**
+**1. Fitting different log-linear regression models**
 
 In this task, the association between four categorical variables is studied by fitting log-linear models: Mother's age ($X$), Smoking habits ($Y$), Gestational age ($Z$) and Child survival ($V$). The models are fitted as Poisson regressions for the cell counts of the four-way table. We start from the saturated model, which contains all interactions up to the four-factor interaction, and remove interaction terms one at a time, removing higher-order terms before lower-order ones. As we are studying the association between variables, the main effects were not removed. At each step, we systematically remove the term whose deletion increases the deviance the least, i.e. the term with the highest p-value in the likelihood-ratio test (which also gives the lowest AIC). Table 1 reports, for each model, the deviance, the degrees of freedom, the p-value and the AIC. The deviance is the likelihood-ratio statistic against the saturated model. Consequently, its the p-value indicates whether the model is significantly worse than the saturated one. AIC (Akaike's Information Criterion) is defined as $AIC=-2\log(L)+2k$, where $L$
 represents the maximised likelihood of the model and $k$ the number of
@@ -119,14 +119,51 @@ The model selection procedure then focuses on the second-order interactions. As 
 However, when the XV interaction is removed, the increase in deviance becomes statistically significant, accompanied by an increase in AIC. 
 Finally, removing further interactions leads to a considerable deterioration in model fit. In particular, both the model containing only ZV and the main-effects model show a highly significant increase in deviance (p < 0.001), indicating that second-order interactions are important to adequately capture the relationships among the variables.
 
-**2. Comparing models**
+**2. Choice of the model**
 
-
+By looking at Table 1, we consider the model including the interactions XY, XV, YV, XZ and ZV (model m2a) and the model including XY, XV, YV and ZV (model m2b), with the aim of selecting a model that provides a good fit with a relatively small number of parameters.
+The two models were compared using both AIC and BIC. Table 2 summarizes the corresponding values. Both criteria slightly favour m2a; however, the differences are very small. The AIC of model m2b is within one unit of the minimum (113.80 for m2a), while the difference between the BIC values is only 0.1539, which is practically negligible, even though BIC penalizes model complexity more heavily than AIC.
+Additionally, the likelihood ratio test comparing the two models showed no statistically significant worsening of the model fit (p = 0.691), suggesting that the XZ interaction could be removed without a significant loss of fit.
+Consequently, we select m2b as the final model, since it provides a good fit with fewer parameters and is relatively easy to interpret, thus offering a reasonable balance between model fit and complexity.
 
 ```{r}
-anova(m2b, m2a, test = "LRT")   # (XY,XV,YV,ZV) contro (XY,XZ,XV,YV,ZV)
-anova(m2d, m2c, test = "LRT")   # (XY,XV,ZV) contro (XY,XV,YV,ZV)  -> test su YV
+library(knitr)
+table2 <- data.frame(
+  Model = c("m2a", "m2b"),
+  AIC = c(AIC(m2a), AIC(m2b)),
+  BIC = c(BIC(m2a), BIC(m2b))
+); 
 
-# We prefer m2a because of the BIC:
-BIC(m2b, m2a)
+kable(
+  table2,
+  digits = 4,
+  caption = "Comparison of AIC and BIC between the two candidate models.",
+  col.names = c("Model", "AIC", "BIC"),
+  align = "c"
+)
+```
+
+**3. Interpretation of the model**
+
+Table 3 reports the estimated odds ratios and their corresponding 95% confidence intervals for the four two-way interactions kept in the model. The association between smoking habits and child survival (YV) is the only not significant one as the confidence interval of the respected odds ratio includes the value 1. 
+On the other hand, the estimated odds ratio regarding the association between mother's age and smoking habits (XY) is $exp(\beta_5)=0,663$ with $CI_{\beta_5}} = [0.545,0.805]$. The association is negative as the odds ratio is below 1 and statistically significant as the confidence interval contains 1. Mothers aged 30 or older are less likely to smoke at least 5 cigarettes per day. 
+Another statistically significant association is observed between mother's age and child survival (XV) with corrisponding odds ratio $exp(\beta_6)=0,567$ and $CI_{\beta_6}} = [0.406,0.790]$. This indicates that childs are less likely to survive for women aged 30 or older. 
+Finally, there is a strong association positive association between gestational age and child survival (ZV) with $exp(\beta_8)=27.882$ and $CI_{\beta_6}} = [19.431,40.009]$ indicating that childern born 260 days or later have substantially higher odds of survival than childern born before 260 days. 
+
+```{r}
+
+coefs <- summary(m2b)$coefficients
+int_terms <- grep(":", rownames(coefs), value = TRUE)
+results <- data.frame(
+  Association = int_terms,
+  Estimate = coefs[int_terms, "Estimate"],
+  SE = coefs[int_terms, "Std. Error"],
+  p_value = coefs[int_terms, "Pr(>|z|)"]
+)
+
+results$OR <- exp(results$Estimate)
+results$Lower_CI <- exp(results$Estimate - 1.96 * results$SE)
+results$Upper_CI <- exp(results$Estimate + 1.96 * results$SE)
+
+results[, c("Association", "OR", "Lower_CI", "Upper_CI", "p_value")]
 ```
