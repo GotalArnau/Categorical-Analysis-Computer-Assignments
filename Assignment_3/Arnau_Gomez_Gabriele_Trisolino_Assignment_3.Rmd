@@ -16,7 +16,7 @@ In this task, the association between four categorical variables is studied by f
 
 We start from the saturated model, which contains all interactions up to the four-factor interaction, and remove interaction terms one at a time, removing higher-order terms before lower-order ones. As we are studying the association between variables, the main effects were not removed. At each step, we systematically remove the term whose deletion increases the deviance the least, i.e. the term with the highest p-value in the likelihood-ratio test (which also gives the lowest AIC).
 
-Table 1 reports, for each model, the deviance, the degrees of freedom, the p-value and the AIC. The deviance is the likelihood-ratio statistic against the saturated model. Consequently, its the p-value indicates whether the model is significantly worse than the saturated one. AIC (Akaike's Information Criterion) is defined as $AIC=-2\log(L)+2k$, where $L$
+Table 1 reports, for each model, the deviance, the degrees of freedom, the p-value and the AIC. The deviance is the likelihood-ratio statistic against the saturated model. Consequently, its p-value indicates whether the model is significantly worse than the saturated one. AIC (Akaike's Information Criterion) is defined as $AIC=-2\log(L)+2k$, where $L$
 represents the maximised likelihood of the model and $k$ the number of parameters. Therefore, the first term measures how well the model fits the data (it decreases as the fit improves), whereas the second term is a complexity penalty based on the
 number of parameters included.
 
