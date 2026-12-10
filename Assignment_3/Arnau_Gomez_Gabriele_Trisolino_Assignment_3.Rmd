@@ -12,14 +12,16 @@ output: pdf_document
 
 **1. Fitting different log-linear regression models**
 
-In this task, the association between four categorical variables is studied by fitting log-linear models: Mother's age ($X$), Smoking habits ($Y$), Gestational age ($Z$) and Child survival ($V$).The models are fitted as Poisson regressions for the cell counts of the four-way table. 
-We start from the saturated model, which contains all interactions up to the four-factor interaction, and remove interaction terms one at a time, removing higher-order terms before lower-order ones. As we are studying the association between variables, the main effects were not removed. At each step, we systematically remove the term whose deletion increases the deviance the least, i.e. the term with the highest p-value in the likelihood-ratio test (which also gives the lowest AIC). 
+In this task, the association between four categorical variables is studied by fitting log-linear models; the variables are Mother's age ($X$), Smoking habits ($Y$), Gestational age ($Z$) and Child survival ($V$). The models are fitted as Poisson regressions for the cell counts of the four-way table. 
+
+We start from the saturated model, which contains all interactions up to the four-factor interaction, and remove interaction terms one at a time, removing higher-order terms before lower-order ones. As we are studying the association between variables, the main effects were not removed. At each step, we systematically remove the term whose deletion increases the deviance the least, i.e. the term with the highest p-value in the likelihood-ratio test (which also gives the lowest AIC).
+
 Table 1 reports, for each model, the deviance, the degrees of freedom, the p-value and the AIC. The deviance is the likelihood-ratio statistic against the saturated model. Consequently, its the p-value indicates whether the model is significantly worse than the saturated one. AIC (Akaike's Information Criterion) is defined as $AIC=-2\log(L)+2k$, where $L$
 represents the maximised likelihood of the model and $k$ the number of parameters. Therefore, the first term measures how well the model fits the data (it decreases as the fit improves), whereas the second term is a complexity penalty based on the
 number of parameters included.
 
 
-```{r, echo=TRUE, results='hide'}
+```{r include=FALSE, results='hide'}
 data_ca3 <- read.csv("data_ca3.csv")
 data_ca3[c("x","y","z","v")] <- lapply(data_ca3
                     [c("x","y","z","v")], factor)
@@ -115,33 +117,33 @@ knitr::kable(
   tab,
   digits = c(NA, 3, 0, NA, 2),
   row.names = FALSE,
-  caption = "Table 1: Log-linear models fitted: deviance, degrees of freedom, goodness-of-fit p-value and AIC.",
+  caption = "Log-linear models fitted: deviance, degrees of freedom, goodness-of-fit p-value and AIC.",
   col.names = c("Model", "Deviance", "df", "p-value", "AIC"),
   align = "lcccc"
 )
 ```
 
-The saturated model fits the data perfectly, resulting in a residual deviance approximately equal to zero. However, it contains a large number of parameters, which may lead to overfitting, and its zero residual degrees of freedom do not allow its goodness of fit to be assessed through statistical testing.
+The saturated model fits the data perfectly, resulting in a residual deviance equal to zero. However, it contains a large number of parameters, which may lead to overfitting, and its zero residual degrees of freedom do not allow its goodness of fit to be assessed through statistical testing.
 
 By progressively removing the four-way interaction and the three-way interactions, the deviance increases only slightly, with no statistically significant reduction in model fit. This suggests that none of the three-way interactions are necessary to adequately describe the associations among the variables.
 The model selection procedure then focuses on the second-order interactions.
 
-As the model is progressively simplified, the AIC decreases, reaching its minimum value of 113.7953 for the model including XY, XZ, XV, YV and ZV. Further simplification by removing XZ and YV does not significantly worsen the fit, and the AIC remains close to its minimum. 
-However, when the XV interaction is removed, the increase in deviance becomes statistically significant, accompanied by an increase in AIC. 
+As the model is progressively simplified, the AIC decreases, reaching its minimum value of 113.7953 for the model including XY, XZ, XV, YV and ZV. Further simplification by removing XZ and YV does not significantly worsen the fit, and the AIC remains close to its minimum (114.72 and 115.69). 
+However, when the XV interaction is removed, the increase in deviance becomes statistically significant, accompanied by an increase in AIC ($\Delta G^2 = 10.13$, $p = 0.0015$, AIC = 123.82). 
 
-Finally, removing further interactions leads to a considerable deterioration in model fit. In particular, both the model containing only ZV and the main-effects model show a highly significant increase in deviance (p < 0.001), indicating that second-order interactions are important to adequately capture the relationships among the variables.
+Finally, removing further interactions leads to a considerable deterioration in model fit. In particular, both the model containing only ZV and the main-effects model show a highly significant increase in deviance (p < 0.001), with the main-effects model having the highest AIC (479.76), indicating that second-order interactions are important to adequately capture the relationships among the variables.
 
 \newpage
 
 **2. Choice of the model**
 
-By looking at Table 1, we consider the model including the interactions m2a, m2b, m2c and m2d, with the aim of selecting a model that provides a good fit with a relatively small number of parameters.
+By looking at Table 1, we consider the models m2a, m2b, m2c and m2d, with the aim of selecting a model that provides a good fit with a relatively small number of parameters. Models with three-factor interactions were not considered, since they do not improve the fit compared with the model with all two-factor interactions, they have a higher AIC, and they are harder to interpret
 
-The models were compared using the AIC and likelihood-ratio tests. Table 2 summarizes the corresponding values. The model with the lowest AIC is m2a (AIC = 113.80). However, a difference in AIC a real small different with respect to the minimum is usually considered negligible, and models are essentially equally supported by the data: the AIC of m2b is 114.72 and the AIC of m2c is 115.69, i.e. 0.93 and 1.90 units above the minimum, respectively. We therefore examine whether the terms removed to obtain these simpler models are significant.
+The models were compared using the AIC and likelihood-ratio tests. Table 2 summarizes the corresponding values. The model with the lowest AIC is m2a (AIC = 113.80). However, a really small difference in AIC with respect to the minimum is usually considered negligible, and models are essentially equally supported by the data: the AIC of m2b is 114.72 and the AIC of m2c is 115.69, i.e. 0.93 and 1.90 units above the minimum, respectively. We therefore examine whether the terms removed to obtain these simpler models are significant.
 
 Nested models were compared with likelihood-ratio tests: the difference between the deviances of the two models is compared with a $\chi^2$ distribution with degrees of freedom equal to the difference in the number of parameters. Comparing m2b with m2a gives $\Delta G^2 = 2.93$ ($p = 0.087$), hence there is no statistically significant worsening of the fit and the XZ interaction can be removed. The interaction YV is not significant either at the 5% level ($\Delta G^2 = 2.97$, $p = 0.085$), so it can also be removed. Removing XV, instead, leads to a significant increase in deviance ($p = 0.0015$), the goodness-of-fit p-value falls to 0.037 and the AIC rises to 123.82 (more than 10 units above the minimum), so XV must be kept.
 
-Consequently, we select m2c, the model including the interactions XY, XV and ZV (together with all main effects). It fits the data well with AIC is within 2 units of the minimum, and all its interactions are statistically significant. It provides a good fit with the smallest number of parameters and is easy to interpret.
+Consequently, we select m2c, the model including the interactions XY, XV and ZV (together with all main effects). It fits the data well with AIC within 2 units of the minimum, and all its interactions are statistically significant. It provides a good fit with the smallest number of parameters and is easy to interpret.
 
 ```{r echo=FALSE}
 mods <- list(m2a, m2b, m2c, m2d)
@@ -177,11 +179,10 @@ knitr::kable(
 
 \newpage
 
-**3. Interpretation of the model**
 
 **3. Interpretation of the model**
 
-Table 3 reports the estimated conditional odds ratios and their 95% Wald confidence intervals for the three two-factor interactions kept in the model.  All the associations are statistically significant at the 5% level, as none of the confidence intervals contains 1.
+Table 3 reports the estimated conditional odds ratios and their 95% Wald confidence intervals for the three two-factor interactions kept in the model. All the associations are statistically significant at the 5% level, as none of the confidence intervals contains 1. Regarding the main effects, they are kept in the model to reproduce the marginal distributions of the variables, but they do not describe any associations.
 
 The association between mother's age and smoking habits (XY) has $\exp(\widehat{\beta_5})=0.667$ with $CI_{\widehat{\beta_5}} = [0.549,0.811]$. The association is negative, as the odds ratio is below 1: mothers aged 30 or older have lower odds of smoking at least 5 cigarettes per day than younger mothers (about 33% lower).
 
@@ -191,9 +192,9 @@ Finally, there is a strong positive association between gestational age and chil
 
 The structure of the model also tells us which variables are not directly associated. Gestational age is associated only with the survival of the child, while smoking habits are associated only with mother's age (no YZ , XZ or YV terms). 
 
-```{r}
+```{r echo=FALSE}
 coefs <- summary(m2c)$coefficients
-int_terms <- grep(":", rownames(coefs), value = TRUE)   # controlla l'ordine: XY, XV, ZV
+int_terms <- grep(":", rownames(coefs), value = TRUE) 
 
 table3 <- data.frame(
   Association = c("Mother's age - Smoking (XY)",
