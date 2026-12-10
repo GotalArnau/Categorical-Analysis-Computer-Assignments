@@ -220,12 +220,13 @@ knitr::kable(
 
 ```
 
+\newpage
 
 **4. Fit a logistic regression model to investigate the relationship between Child Survival and the remaining variables.**
 
-We first need to make a small adjustment to the data set, as the original data set is presented in long format, whereas we need it in wide format. We also convert the four categorical variables into factors and reorganize the data:
+We first need to make a small adjustment to the data set, as the original data set is presented in long format, whereas we need it in wide format. We also convert the four categorical variables into factors and reorganize the data.
 
-```{r}
+```{r, echo = FALSE}
 data_wide <- reshape(
   data_ca3,
   idvar = c("x", "y", "z"),
@@ -253,7 +254,7 @@ and $p_i$ represents the probability of child survival for the corresponding com
 
 We first fit the saturated logistic regression model, including all possible interactions between the three explanatory variables:
 
-```{r}
+```{r, echo = FALSE}
 # Saturated logistic regression model
 
 model_full <- glm(
@@ -274,7 +275,7 @@ Although this model provides a perfect fit, it is not necessarily the most appro
 
 We now investigate whether the three-way interaction between maternal age, smoking habits and gestational age is necessary. To do so, we fit a model containing all main effects and two-way interactions, but excluding the three-way interaction. We then use `anova` to test whether the three-way interaction is statistically significant:
 
-```{r}
+```{r, echo = FALSE}
 model_2way <- glm(
   cbind(Yes, No) ~ x * y + x * z + y * z,
   family = binomial(link = "logit"),
@@ -292,7 +293,7 @@ Based on the p-value of `0.5489` and the AIC values of `48.86` for the saturated
 
 After removing the three-way interaction, we investigate whether the two-way interactions are necessary. We compare the model containing all two-way interactions with an additive model that includes only the three main effects:
 
-```{r}
+```{r, echo = FALSE}
 # Additive model
 model_add <- glm(
   cbind(Yes, No) ~ x + y + z,
@@ -311,13 +312,13 @@ The large p-value (`0.7703`) indicates that removing the three two-way interacti
 
 Since none of the interactions appear to be statistically significant, we select the additive model as the best model. However, if the previous test had produced a different result, this would not necessarily imply that all three interactions were significant. In that case, we should apply the drop-one method to determine which interactions are truly significant. We could do this using the following code:
 
-```{r}
+```{r, echo = FALSE}
 drop1(model_2way, test = "Chisq")
 ```
 
 As mentioned above, none of these interactions are significant for modelling child survival. We can now rename our additive model as the final model:
 
-```{r}
+```{r, echo = FALSE}
 final_model <- glm(
   cbind(Yes, No) ~ x + y + z,
   family = binomial(link = "logit"),
@@ -351,7 +352,7 @@ $$
 
 We obtain the odds ratios and their corresponding 95% confidence intervals as follows:
 
-```{r}
+```{r, echo = FALSE}
 OR_results <- data.frame(
   Estimate = coef(final_model),
   SE = sqrt(diag(vcov(final_model)))
@@ -368,7 +369,8 @@ OR_results$CI_upper <- exp(
 )
 
 rownames(OR_results) <- c("Intercept","Mother's Age", "Smoking Habits", "Gestional Age")
-OR_results[,c(1,3,4,5)]
+knitr::kable(OR_results[,c(1,3,4,5)],
+             caption = "Logistic regression parameter estimates, odds ratios, and 95% confidence intervals for child survival")
 ```
 
 Note that the odds ratio for the intercept represents the baseline odds rather than a comparison between categories.
@@ -406,4 +408,56 @@ $$
 
   This association is highly statistically significant ($p<0.001$), and the confidence interval is considerably above 1. Therefore, gestational age shows a strong positive association with child survival in this data set.
 
-**5. **
+\newpage
+
+**5. Comparison of our previous logistic model and its corresponding log-linear fit.**
+
+To illustrate the relationship between logistic regression and log-linear models, we now fit the corresponding log-linear model. In this case, we model our data using a Poisson distribution, including all interactions between the explanatory variables and the three-way interaction between X, Y and Z.
+
+The corresponding log-linear model can be expressed as:
+
+$$
+log(\mu_{ijkl}) = \lambda +\lambda_i^X + \lambda_j^Y + \lambda_k^Z + \lambda_l^V + \lambda_{ij}^{XY} + \lambda_{ik}^{XZ} + \lambda_{jk}^{YZ} + \lambda_{il}^{XV} + \lambda_{jl}^{YV} + \lambda_{kl}^{ZV} + \lambda_{ijk}^{XYZ}
+$$
+
+We can fit this model and print the results:
+
+```{r, echo = FALSE}
+model_loglinear <- glm(
+  n ~ x * y + x * z + y * z + x * v + y * v + z * v + x * y * z,
+  family = poisson(link = "log"),
+  data = data_ca3
+)
+
+summary(model_loglinear)
+```
+
+This will allow us to compare the parameter estimates across both models. We expect the estimates (and standard errors) of the interaction parameters between the explanatory variables $X$, $Y$, and $Z$ with the response variable $V$ in the log-linear model to be identical to the corresponding main-effect parameter estimates in our logistic regression model.
+
+This is because a Poisson log-linear model is mathematically equivalent to a binomial logistic regression model whenever the log-linear model includes the highest-order interaction among all explanatory variables ($XYZ$). Including $XYZ$ conditions on the explanatory variable margins, and when forming the log-odds (logit) of $V$, all terms not involving $V$ cancel out, leaving only the $V$-interaction terms as the logistic regression coefficients.
+
+We can see this effect in the following table:
+
+```{r, echo = FALSE}
+coef_logistic <- coef(final_model)
+se_logistic <- sqrt(diag(vcov(final_model)))
+
+coef_loglinear <- coef(model_loglinear)[c(1,9,10,11)]
+se_loglinear <- sqrt(diag(vcov(model_loglinear))[c(1,9,10,11)])
+
+comparison <- data.frame(
+  Logistic_Estimate = coef_logistic,
+  Loglinear_Estimate = coef_loglinear,
+  Logistic_SE = se_logistic,
+  Loglinear_SE = se_loglinear
+)
+
+rownames(comparison) <- c("Intercept", "X (X:V)", "Y (Y:V)", "Z (Z:V)")
+
+knitr::kable(comparison,
+             caption = "Comparison of parameter estimates and standard errors between the logistic regression model and the equivalent log-linear model",
+             col.names = c("Logistic Model Estimate", "Log-Linear Model Estimate", "Logistic Model SE", "Log-Linear Model SE"),)
+```
+
+The estimates and standard errors obtained from both models are identical for the corresponding parameters. This confirms the equivalence between the selected logistic regression model and its corresponding log-linear representation.
+
